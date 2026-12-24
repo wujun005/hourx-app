@@ -1,0 +1,6 @@
+# Copy to key.properties (ignored by Git). Keep the real values private.
+# Use the existing registered upload key if this app already has one.
+storeFile=/absolute/private/path/hourx-upload.jks
+storePassword=replace-with-your-private-store-password
+keyAlias=upload
+keyPassword=replace-with-your-private-key-password

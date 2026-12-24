@@ -1,0 +1,19 @@
+HourX Home v4 — service commerce redesign
+
+Implemented in: /Users/join/jwu/hourx-app
+Uses the H5 navy / warm ivory / sand palette and English-first Dubai home-service content.
+
+Final interaction: browse service/package information first; Book or Add to cart opens the specifications sheet. Existing quotation, booking and checkout validation remain in place. Closing or dismissing the sheet does not proceed.
+
+Design deliverables (built-in image_gen):
+01-service-commerce-concept.png — Home and Cart visual direction. Its inline-spec detail sketches are superseded by 02.
+PROMPT.txt — exact first generation prompt and tool-mode note.
+02-detail-and-options-sheet.png — final detail-first / purchase-to-options interaction.
+02-PROMPT.txt — exact updated generation prompt.
+Visual concepts use illustrative prices/content; implemented screens use the service APIs.
+
+Verification:
+396 tests passed in the full suite. The final Home image-loading fallback and UI cleanup passed 37 focused tests. Static analysis reports no issues. Production-connected iOS simulator build succeeded; Home, live package pricing and service/purchase sheets were inspected. Screenshots and build log are under output/ios-simulator/20261119/ui-v4.
+
+This redesign has not been uploaded to Google Play or TestFlight. The supplier app is outside this consumer redesign.
+Detailed source digests and verification paths: validation.json

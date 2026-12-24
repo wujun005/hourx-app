@@ -1,0 +1,128 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+._*
+Thumbs.db
+__pycache__/
+.cache/
+node_modules/
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# Local editor settings and SDK installations
+.vscode/
+/.fvm/flutter_sdk
+/.fvm/versions/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+/test-results/
+/test/**/failures/
+
+# HourX release archives, QA reports, previews and temporary exports
+output/
+/outputs/
+/releases/
+/dist/
+/tmp/
+/.tmp/
+/logs/
+/design/*.zip
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+/android/**/build/
+/android/**/.gradle/
+/android/**/.kotlin/
+/android/**/.externalNativeBuild/
+*.apk
+*.apks
+*.aab
+*.hprof
+
+# Xcode exports and debugging artifacts
+/ios/build/
+*.xcarchive/
+*.xcresult/
+*.app/
+*.ipa
+*.dSYM/
+*.dSYM.zip
+*.xcuserstate
+
+# Bundler and fastlane local output
+.bundle/
+**/vendor/bundle/
+**/fastlane/report.xml
+**/fastlane/Preview.html
+**/fastlane/test_output/
+**/fastlane/screenshots/
+
+# Widget Preview related
+.widget_preview/
+
+# Local environment and build-time configuration
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.template
+/dart-defines.json
+/dart-defines.*.json
+!/dart-defines.example.json
+*.local.xcconfig
+/ios/Flutter/PushNotifications.xcconfig
+/ios/Flutter/GoogleMaps.xcconfig
+/ios/Flutter/ApplePay.xcconfig
+/android/app/**/google-services.json
+/ios/**/GoogleService-Info.plist
+
+# Signing, provisioning and service credentials
+/.secrets/
+/secrets/
+/credentials/
+/signing/
+/android/key.properties
+*.jks
+*.keystore
+*.p8
+*.p12
+*.pfx
+*.mobileprovision
+*.provisionprofile
+*.key
+*private*.pem
+*service-account*.json
+*firebase-adminsdk*.json

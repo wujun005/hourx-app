@@ -1,0 +1,6 @@
+#!/bin/sh
+# xcode-select still points at Command Line Tools, and the native-asset
+# hook does not receive DEVELOPER_DIR. This wrapper is prepended to PATH
+# so `xcrun` inside that hook uses the full Xcode.
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+exec /usr/bin/xcrun "$@"

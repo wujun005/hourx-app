@@ -1,0 +1,29 @@
+abstract final class AppRoutes {
+  static const shell = '/';
+  static const about = '/about';
+  static const serviceCategories = '/service-categories';
+  static const browse = '/browse';
+  static const campaign = '/campaign';
+  static const service = '/service';
+  static const package = '/package';
+  static const packages = '/packages';
+  static const confirm = '/confirm';
+  static const pay = '/pay';
+  static const security = '/security';
+  static const accountDeletion = '/account-deletion';
+  static const dataDeletion = '/data-deletion';
+  static const terms = '/terms';
+  static const privacy = '/privacy';
+  static const faq = '/faq';
+  static const partner = '/partner';
+  static const booking = '/booking';
+  static const review = '/review';
+  static const confirmed = '/confirmed';
+  static const bookingDetail = '/booking-detail';
+  static const orderAddons = '/order-extras';
+  static const address = '/address';
+  static const addressForm = '/address/form';
+  static const addresses = '/addresses';
+  static const login = '/login';
+  static const register = '/register';
+}

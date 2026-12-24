@@ -1,0 +1,85 @@
+{
+  "recordedAt": "2026-11-19T12:42:21.258352+00:00",
+  "scope": "HourX Home consumer Flutter app; shared Android and iOS UI source",
+  "designMode": "built-in image_gen; no explicit model version selector exposed",
+  "designFiles": [
+    "/Users/join/jwu/hourx-app/design/hourx-ui-v4-service-commerce/01-service-commerce-concept.png",
+    "/Users/join/jwu/hourx-app/design/hourx-ui-v4-service-commerce/PROMPT.txt",
+    "/Users/join/jwu/hourx-app/design/hourx-ui-v4-service-commerce/02-detail-and-options-sheet.png",
+    "/Users/join/jwu/hourx-app/design/hourx-ui-v4-service-commerce/02-PROMPT.txt"
+  ],
+  "finalInteraction": "Detail pages display content; Book/Add to cart opens specifications. Closing preserves selections and does not dispatch the original action.",
+  "conceptPriority": "02 supersedes the inline specifications shown in 01. 01 remains a reference for Home and Cart.",
+  "h5PaletteSource": "/Users/join/jwu/OasiAart-interiors-LLC/src/modules/client/style/_typography.scss",
+  "palette": {
+    "ink": "#06182F",
+    "canvas": "#F7F6F3",
+    "sand": "#B89A72",
+    "sandInk": "#8A7350",
+    "line": "#E8E4DD",
+    "muted": "#666B73"
+  },
+  "primaryLanguage": "English",
+  "currency": "AED",
+  "verification": {
+    "fullSuite": {
+      "result": "passed",
+      "count": 396,
+      "log": "/Users/join/jwu/hourx-app/output/ui-preview/v4-validation/flutter-test-final.log"
+    },
+    "finalLoadingFallbackAndUiChecks": {
+      "result": "passed",
+      "count": 37,
+      "log": "/Users/join/jwu/hourx-app/output/ui-preview/v4-validation/final-image-loading-and-ui-test.log"
+    },
+    "analyze": {
+      "result": "passed; no issues",
+      "log": "/Users/join/jwu/hourx-app/output/ui-preview/v4-validation/flutter-analyze-final.log"
+    },
+    "iosSimulator": {
+      "buildResult": "passed",
+      "buildLog": "/Users/join/jwu/hourx-app/output/ios-simulator/20261119/ui-v4/build-final.log",
+      "device": "iPhone 18 Pro / iOS 27.0",
+      "bundleId": "com.hourxhome.customer",
+      "version": "1.0.2",
+      "build": "3",
+      "apiBaseUrl": "https://www.hourxhome.com/client-api",
+      "manualChecks": [
+        "English home and complete live category names",
+        "Home two-column live package shelf",
+        "Package detail contains content without inline selectors",
+        "Book package opens selectable options; live price and VAT update",
+        "Close options returns to detail",
+        "Live Basic Home Cleaning detail and actual photos",
+        "Book now opens real material/duration/cleaner/addon options",
+        "Final build reinstalled and left open on Home"
+      ],
+      "screenshots": "/Users/join/jwu/hourx-app/output/ios-simulator/20261119/ui-v4"
+    }
+  },
+  "releaseStatus": "Source and local iOS simulator only. No store/TestFlight/Play upload or version increment for this redesign.",
+  "sourceSha256": {
+    "lib/app/theme/app_theme.dart": "a3ea40ea6cfa0297cbb2ad5f19d7e465aac00f133aa161d00a1fa62b5ab2b4ce",
+    "lib/app/translations/en.dart": "96a81daf4d839ccbf26f343ecdb6630ceeff6645ad4181feb4be878cae38fff2",
+    "lib/app/translations/zh.dart": "dbe37b3305dd08c39265b20b1eda9d85f65f9d520562696919432173af35e050",
+    "lib/app/translations/ar.dart": "706efb57b8a59100fe9a35ef85c855ec2da43d358d30b7cdbb7e60d0e0264e31",
+    "lib/core/ui/catalog_glyph.dart": "f8aad897cba7ff8b6e708fd20ab1612ed1f9b406df62ee066a7474a876c55b92",
+    "lib/core/widgets/booking_detail_widgets.dart": "a3584b0e6f29f0782739cc8e869b3883d7c5fb0635953a7a27c2b1f939636dbe",
+    "lib/features/home/home_page.dart": "69fa113095895fc18df3760e18c945c775638664bade7068a47fbcbed404d626",
+    "lib/features/home/home_widgets.dart": "0236d8033f93501000c253cfc8f7aadc735796c3b983620c465ad3466e34312e",
+    "lib/features/packages/package_catalog_page.dart": "122db5c85f36e50523d9a71939b33c5b53c176eed85ca397da8668b2e3e0df0f",
+    "lib/features/packages/packages_page.dart": "4e45cc363281fc4785b0d461d826d7e08be948713bb4f03c684d44388051c1aa",
+    "lib/features/packages/package_purchase.dart": "caa357051863413c50c136c194cbff28616c4fe8a0fd8cf49345d072e02d97bb",
+    "lib/features/packages/package_presentation.dart": "000bb9a8083409f6b6222036ade905400ec3f48cdbf3342cdcf290d4a7f8405d",
+    "lib/features/services/live_detail_view.dart": "f6df00e4d0304bacadd2c6bfa6dfa5f54a7b1b0003ac7f3a016bb73a50a420dc",
+    "lib/features/services/rich_html.dart": "243a3fce8399c39d98c32e03f948586f8f9636bb4dd97b15bc6c2ec7a4330624",
+    "lib/features/commerce/cart_page.dart": "864abf01d4ddcc25558b1e22808daf0b3c59c7ed66dbb9d792094364fdc6143f",
+    "test/home_ui_test.dart": "d3e6712a4c4830c2292924745216a308dbc8749e21e4f34d66cc7b16996f633f",
+    "test/account_ui_test.dart": "5decaeeb27860d5eeab1a7533a5c5211504eeb7c95bafee1ac1361514bfcade6",
+    "test/package_quote_flow_test.dart": "b4bff51d6a61a41607cd74fb0ef5004701c86c5cb6bf2a987ceb19e786462d0f",
+    "test/package_redesign_presentation_test.dart": "7006afa68676c9b0617317e7ac65ca33f003994d4f72e00fd18913a25f72792e",
+    "test/service_detail_presentation_test.dart": "77ae3ab7f56762855d85601c01233c1c3baf1713760e14fe1e84b13fb12ab8a8",
+    "test/service_ui_test.dart": "cdbf298648af6466f03f129e5db9f8f37bc97faa3ab7a23766f8e563b2598c47",
+    "test/hourx_app_test.dart": "1f01099e851b0761510874006e7907a5ab61bd216a9e0ec289661d2c9e477be2"
+  }
+}

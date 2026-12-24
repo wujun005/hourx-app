@@ -1,0 +1,26 @@
+2026-11-04 当前工作区 C/H5 → Flutter 核对（含未提交代码，不以 Git HEAD 代替实际代码）
+
+来源与范围：OasiAart-interiors-LLC/src/modules/h5 与 src/modules/client；Flutter hourx-app。Vue 本轮只读。现有 Flutter 当前代码已包含最近部分 SKU 可用性同步，不能仅按此前交付描述判断。
+
+已核对一致：
+1. H5 首页新增关键词搜索，停用 exclusiveSpus 推荐请求；Flutter HomeController.search / HomeSearchField 与首页当前结构已对应，未发现退回旧推荐接口。
+2. 服务详情：H5 当前规格选项按当前其他规格过滤，切换后重新协调到真实有效 SKU；Flutter VisitFlow.visibleOptions / _reconcileSpecs / skuPayload / _loadQuote 已有对应机制，服务详情能显示不可用状态并阻止继续。普通SKU报价、套餐报价、购物车、预约/地址、订单、支付入口均存在对应原生路由；这不是线上闭环或真实支付已通过的结论。
+3. 套餐：共享/独立规格、后台报价、全服务首次预约、后续剩余次数与锁地址，当前 Flutter 已有对应实现；服务数/次数/有效期/原价省额只使用真实元数据。
+4. service-list.vue 这批修改主要是字体与卡片间距，不是新的业务能力。
+
+明确差异（本任务发现后已补齐客户端）：
+A. C/H5 supplier-onboarding.vue 新增企业/个人双通道：supplierType=1/2；个人 fullName/dateOfBirth/nationality/residentialCity，生日不得晚于今日；个人不提交公司名称、执照、办公室、联系人、社区入驻数据，totalAvailableWorkers=null；共同保留手机/WhatsApp、邮箱、VAT、年限、服务类别与说明、工作时间、服务能力。原 Flutter 仅企业且不发送 supplierType；现已在 partner_page.dart / partner_application.dart 同步企业/个人切换、按类型字段与校验、严格分类型 payload，不把已输入的另一类型身份字段提交出去。个人错误不清空填写内容、提交期间保持防重复保护。
+B. H5 isOfferedFlag：null/''/不可识别值视为可用，Number(valid)==0 视为不可用；Flutter 字符串 == '0' 未覆盖 0.0/'0.0'/false/'  '。现已新增 packageSkuOffered 并将套餐选项过滤改为对应数值0语义；覆盖 0、0.0、"0"、"0.0"、空白、false 等实际标记边界，缺失/空串/未知遗留标记仍可用。root 负责普通服务报价/枚举性能。
+
+性能问题（有源码证据）：
+- H5 loadValidSkuKeys 会生成所有规格的笛卡尔积，并对每组合 POST /client/product/sku，最多并发6；当前 Flutter _loadOfferedSkus 也采用同类扫描。3组各10值意味着1000次查询，属于详情页面明显性能风险，而不是应原样复制的理想实现。应优先服务端单次返回有效规格矩阵，客户端只对已选组合查实时价格；在没有矩阵接口时限制预扫描/并发、复用正在进行的重复报价并保留最终提交前强制复核。
+- 后台是否真正启用个人供应商DTO/审核流程仅能从前端字段看出，未调用真实提交，不宣称已完成后端联调。个人证件/签证/银行卡是 H5 明确引导审核通过后的工作台流程，当前 C 端申请页本就没有这些文件控件，Flutter无需为消费者注册页擅加上传权限。
+
+本子任务最终验证：
+- 新增 test/partner_h5_parity_test.dart 共8项：个人身份必填/长度、生日有效日历与非未来、套餐有效标记边界、两类表单切换不泄露另一类身份字段、严格POST载荷、个人重复提交防护、中英阿320px/1.4字号与非法提交0写入。
+- 与 test/consumer_parity_flow_test.dart、test/package_parity_test.dart 合跑28项全部通过（/tmp/hourx-partner-parity-final.log）。
+- partner_page.dart、partner_application.dart、package_purchase.dart、partner_h5_parity_test.dart 专项 analyze 无问题。
+- 新三语11键已写 /tmp/hourx-partner-parity-locales.json，交root合并。入口 account.partnerDesc 旧文案仍只欢迎企业，已通知root应复用新增 partner.applicationLead 或更新该旧值。
+- 未调用真实入驻提交/支付/订单接口，不能由离线测试推定生产服务已接受 supplierType=2；需要后端确认DTO、字段存储、个人审核和工作台后续补件链路。没有发现本批 H5 工作区变更中其他独立业务能力缺失，未将全部历史页面做到逐像素相同作为结论。
+
+集成复核追加：远端目录现暴露真实套餐分类ID，首页套餐分类与服务筛选中的套餐分类会转到套餐目录，避免误走普通商品预约。首页套餐/分类各自响应式更新；首页搜索跳转不清空再恢复关键词。大规格组合仅实时校验所选项，完整SKU预过滤依赖服务端矩阵，详见后端性能协作方案。

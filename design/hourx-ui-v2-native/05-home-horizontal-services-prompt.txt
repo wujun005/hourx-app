@@ -1,0 +1,27 @@
+Generated with built-in imagegen.
+Edit target: 04-home-search-and-location.png
+Supporting user feedback reference: references/feedback-service-grid.png
+Output: 05-home-horizontal-services.png
+
+Use case: ui-mockup.
+Make a precise, restrained UI EDIT to the supplied full-height HOURX mobile HOME SCREEN. The first reference is the complete edit target; the second reference is a cropped clarification of the service category section that the client wants changed. Output ONE complete high-resolution PORTRAIT mobile home screenshot with the same 390:844 screen proportions, full bleed, no outer device hardware, no presentation background, no side notes or other screens. Preserve the exact brand, navy #05152B, white and #F1F4F7, current language selector, location selector, separate "Locate me" control, prominent search field, bottom navigation and existing clean Dubai-home photograph.
+
+PRIMARY REQUEST: Replace the two-row 3-column "Explore services" grid with EXACTLY ONE SINGLE HORIZONTAL SCROLL ROW.
+- Keep the section title "Explore services" and "See all".
+- Use equal-size compact category tiles around 98pt wide, with a clear navy outline icon and label below, each comfortably tappable; preserve the original icon style and pale tile background.
+- Show THREE complete tiles: "Home cleaning", "AC care", "Maintenance", followed by only approximately ONE THIRD of the fourth tile "Sofa cleaning" clipped at the RIGHT SCREEN EDGE. The intentional partial tile unmistakably communicates horizontal overflow / swipe.
+- The row must extend to the right edge of the screen and visually continue outside the viewport. Remaining categories "Pest control" and "All services" exist OFFSCREEN to the right; do not squeeze them into view.
+- NO SECOND ROW anywhere. Do not show a 3x2 grid or wrap the items. Do not shrink all six categories to fit. No arrows or tiny scrollbars are needed; the exposed next tile is sufficient.
+- Category names can wrap to two lines WITHIN EACH TILE only; this must not create another category row.
+
+INFORMATION PRIORITY:
+1. Status bar, roof HOURX brand left / EN right — unchanged and compact.
+2. Service-location selector "Dubai Marina" and separate "Locate me" target action — unchanged.
+3. Full-width search with magnifier and EXACT placeholder "What does your home need?" — unchanged. There must be NO large standalone question headline.
+4. "Explore services" title plus the single horizontal-scroll row as specified, directly after search.
+5. Move the existing NEXT VISIT reminder BELOW the category row. Keep it compact with calendar icon, "Deep home cleaning", "Wed, 28 Oct · 10:00", and "View booking" chevron, but make the small eyebrow clearer by changing it to EXACT "UPCOMING BOOKING". This is an illustrative state for a signed-in user who already has a paid upcoming appointment; it is not an advertisement, service recommendation or booking form. Do not add badge counters or fake live status.
+6. Preserve "A little more care", the same attractive white photo-and-copy feature card "Deep home cleaning", "From AED 250", "View service →". The photograph is a sunlit warm cream Dubai apartment living room. Let the recovered space improve breathing room and a slightly more generous service card.
+7. Preserve the slim "Home care packages" row "Plan multiple visits".
+8. Preserve the fixed bottom tab bar Home / Services / Bookings / Profile, Home selected navy; all icons and labels and the home-indicator safe area must be fully visible.
+
+QUALITY: Thoughtful native mobile UI, crisp readable English, same typography and icon weights as the reference, restrained 12–20pt corners, coherent 8pt spacing, no new banners, no extra service modules, no large greeting/headline, no huge empty hole, no bright blue/purple/gold. The homepage should now feel more compact, purposeful and scrollable. All UI texts remain correctly spelled. Do not present annotations about scroll or conditional states inside the user-facing app; those are design behavior notes only. All personal and appointment/price data is illustrative.
