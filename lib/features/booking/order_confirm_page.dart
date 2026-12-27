@@ -1235,10 +1235,10 @@ class _OrderConfirmPageState extends State<OrderConfirmPage>
           );
           if (!active()) return;
           payable = launch.amount;
-          if (payable == null) throw ApiException('summary.quoteFailed'.tr);
-          if (!launch.paid &&
-              expected != null &&
-              (expected - payable).abs() > 0.005) {
+          if (payable == null || aedFils(payable) == null) {
+            throw ApiException('summary.quoteFailed'.tr);
+          }
+          if (!launch.paid && aedFils(expected) != aedFils(payable)) {
             setState(() {
               _voucher = null;
               _subtotal = null;

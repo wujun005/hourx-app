@@ -22,12 +22,24 @@ void main() {
     String? approvalUrl,
     List<String> orderIds = const [],
     Completer<PaymentPhase>? pendingSheet,
+    String? addonPaymentId,
+    bool recovered = false,
+    String currency = 'aed',
+    int amountMinor = 10500,
+    bool failAfterAuthorization = false,
   }) async {
     Get.testMode = true;
+    if (!Get.isRegistered<OrderRepository>()) {
+      Get.put<OrderRepository>(_HostedOrders()..paymentStatus = 1);
+    }
     final auth = Get.put(AuthController(MemoryStore()));
     auth.session.value = const Session(token: 'fixture', account: 'fixture');
     final intent = setup ? 'seti_fixture' : 'pi_fixture';
-    final payment = _Payment(intent)..presenting = pendingSheet;
+    final payment = _Payment(intent)
+      ..presenting = pendingSheet
+      ..currency = currency
+      ..amountMinor = amountMinor
+      ..failAfterAuthorization = failAfterAuthorization;
     Get.put<NativePayment>(payment);
     await tester.pumpWidget(
       GetMaterialApp(
@@ -41,8 +53,13 @@ void main() {
     final result = Get.toNamed(
       '/pay',
       arguments: PaymentLaunch(
-        clientSecret: approvalUrl == null ? '${intent}_secret_fixture' : '',
+        addonPaymentId: addonPaymentId,
+        paid: recovered,
+        clientSecret: approvalUrl == null && !recovered
+            ? '${intent}_secret_fixture'
+            : '',
         approvalUrl: approvalUrl,
+        amount: approvalUrl == null && !setup ? 105 : null,
         orderId: orderIds.isEmpty ? '42' : null,
         orderIds: orderIds,
         setup: setup,
@@ -144,6 +161,84 @@ void main() {
     expect(payment.attempts, 1);
   });
 
+  testWidgets(
+    'native intent amount and currency must match before presenting',
+    (tester) async {
+      final (payment, _, _) = await open(tester, currency: 'usd');
+      expect(payment.attempts, 0);
+      expect(find.text('pay.verifyFailed'.tr), findsOneWidget);
+      payment.currency = 'aed';
+      payment.amountMinor = 10499;
+      await tester.tap(find.text('Check status'));
+      await tester.pumpAndSettle();
+      expect(payment.attempts, 0);
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Pay'))
+            .onPressed,
+        isNull,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'lost sheet response checks captured intent then waits for the ledger, without resubmitting',
+    (tester) async {
+      final orders = _HostedOrders();
+      Get.put<OrderRepository>(orders);
+      final (payment, _, result) = await open(
+        tester,
+        failAfterAuthorization: true,
+      );
+      expect(orders.reads, ['42']);
+      expect(find.text('pay.bookingSyncing'.tr), findsOneWidget);
+      orders.paymentStatus = 1;
+      orders.amount = 100;
+      await tester.tap(find.text('Check status'));
+      await tester.pumpAndSettle();
+      expect(find.text('pay.bookingSyncing'.tr), findsOneWidget);
+      orders.amount = 105;
+      await tester.tap(find.text('Check status'));
+      await tester.pumpAndSettle();
+      expect(await result, isTrue);
+      expect(payment.attempts, 1);
+    },
+  );
+
+  for (final recovered in [true, false]) {
+    testWidgets(
+      'an extra waits for its own receipt and exact line amounts (recovered=$recovered)',
+      (tester) async {
+        final orders = _HostedOrders()..paymentStatus = 1;
+        Get.put<OrderRepository>(orders);
+        final (payment, _, result) = await open(
+          tester,
+          addonPaymentId: '18',
+          recovered: recovered,
+        );
+        expect(find.text('pay.bookingSyncing'.tr), findsOneWidget);
+        orders.lines = [
+          {'source': 'INITIAL', 'addonPaymentId': 18, 'amountWithTax': 105},
+          {'source': 'ADDON', 'addonPaymentId': 19, 'amountWithTax': 105},
+          {'source': 'ADDON', 'addonPaymentId': 18, 'amountWithTax': '100.00'},
+        ];
+        await tester.tap(find.text('Check status'));
+        await tester.pumpAndSettle();
+        expect(find.text('pay.bookingSyncing'.tr), findsOneWidget);
+        orders.lines.add({
+          'source': 'ADDON',
+          'addonPaymentId': 18,
+          'amountWithTax': '5.00',
+        });
+        await tester.tap(find.text('Check status'));
+        await tester.pumpAndSettle();
+        expect(await result, isTrue);
+        expect(payment.attempts, recovered ? 0 : 1);
+      },
+    );
+  }
+
   testWidgets('a previous account cannot finish a payment after switching', (
     tester,
   ) async {
@@ -168,12 +263,16 @@ void main() {
 class _HostedOrders extends Fake implements OrderRepository {
   final reads = <String>[];
   Object paymentStatus = 0;
+  num amount = 105;
+  List<Map<String, dynamic>> lines = [];
 
   @override
   Future<Map<String, dynamic>> detailById(String orderId) async {
     reads.add(orderId);
     return {
       'orderId': orderId,
+      'orderAmount': amount,
+      'attachSelections': lines,
       'orderStatus': 1,
       // Older responses for the other cart item omit paymentStatus.
       if (orderId == '42') 'paymentStatus': paymentStatus,
@@ -187,11 +286,19 @@ class _Payment implements NativePayment {
   PaymentPhase phase = PaymentPhase.ready;
   Completer<PaymentPhase>? presenting;
   String? savedMethod;
+  String currency = 'aed';
+  int amountMinor = 10500;
+  bool failAfterAuthorization = false;
   var attempts = 0;
 
   @override
-  Future<PaymentStatus> status(PaymentLaunch launch) async =>
-      PaymentStatus(intent, phase, paymentMethodId: 'pm_fixture');
+  Future<PaymentStatus> status(PaymentLaunch launch) async => PaymentStatus(
+    intent,
+    phase,
+    paymentMethodId: 'pm_fixture',
+    amountMinor: amountMinor,
+    currency: currency,
+  );
 
   @override
   Future<bool> present(
@@ -203,6 +310,7 @@ class _Payment implements NativePayment {
     phase = presenting == null
         ? PaymentPhase.succeeded
         : await presenting!.future;
+    if (failAfterAuthorization) throw StateError('authorization response lost');
     return true;
   }
 

@@ -127,6 +127,7 @@ class _Api extends ApiClient {
         quantities,
       ).fold<int>(0, (total, line) => total + line.totalCents);
       return {
+        'addonPaymentId': 71,
         'clientSecret': 'pi_extras_secret_fixture',
         'customerSessionClientSecret': 'cuss_fixture',
         'amount': (amount / 100).toStringAsFixed(2),
@@ -363,6 +364,7 @@ void main() {
     });
     expect(api.writes.single.path, '/client/order/addon/payment');
     expect(api.writes.single.body, {
+      'checkoutRequestId': isA<String>().having((s) => s.length, 'UUID length', 36),
       'orderId': 42,
       'paymentMethod': 'stripe',
       'attachItems': [
@@ -573,6 +575,7 @@ void main() {
     await pump(tester, OrderAddonsPage(order: _order()));
     await add(tester);
     api.write = (_, _) async => {
+      'addonPaymentId': 72,
       'clientSecret': 'pi_extras_secret_fixture',
       'amount': '12.60',
     };
@@ -647,6 +650,11 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('review-extra-minus-10')));
       await tester.pumpAndSettle();
       expect(find.text('Small extra × 2'), findsOneWidget);
+      expect(find.text('extras.minAmount'.tr), findsOneWidget);
+      expect(
+        tester.widget<ElevatedButton>(find.byKey(const ValueKey('extras-confirm-pay'))).onPressed,
+        isNull,
+      );
       await tester.tap(find.byKey(const ValueKey('review-remove-10')));
       await tester.pumpAndSettle();
       expect(
@@ -1677,38 +1685,137 @@ void main() {
     },
   );
 
+  Future<void> openCancellation(
+    WidgetTester tester, {
+    double width = 390,
+    double scale = 1,
+  }) async {
+    api.read = (path, _) async => switch (path) {
+      '/client/order/refund-check' => {'canRefund': true},
+      '/client/order/refund-amount' => {'handlingFee': 5, 'refundAmount': 100},
+      '/client/order/refund-reasons' => [
+        {'code': 'PLANS_CHANGED', 'name': 'Change of plans'},
+        {
+          'code': 'CHANGE_DATE_OR_TIME',
+          'name': 'Booked the wrong date or time',
+        },
+        {'code': 'SERVICE_PROVIDER_CONCERN', 'name': 'Made other arrangements'},
+        {'code': 'PRICE_CONCERN', 'name': 'Price is higher than expected'},
+        {
+          'code': 'SERVICE_TIME_NO_LONGER_WORKS',
+          'name': 'Selected time no longer works',
+        },
+        {'code': 'OTHER', 'name': 'Other', 'remarkRequired': true},
+      ],
+      '/client/order/detail' => _raw({'supplierServiceStatus': 0}),
+      _ => throw StateError('Unexpected read $path'),
+    };
+    api.write = (path, _) async {
+      expect(path, '/client/order/refund');
+      return true;
+    };
+    await pump(tester, const Scaffold(), width: width, scale: scale);
+    unawaited(Get.toNamed(AppRoutes.bookingDetail, arguments: _order()));
+    await tester.pumpAndSettle();
+    final manage = find.text('orders.manage'.tr);
+    await tester.scrollUntilVisible(
+      manage,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(manage);
+    // The order action shows a busy spinner until the dialog closes.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('orders.cancelBooking'.tr));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  Future<void> tapInCancellation(WidgetTester tester, Finder control) async {
+    await tester.ensureVisible(control);
+    await tester.pump();
+    await tester.tap(control);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+
+  final reasonInput = find.byKey(const ValueKey('refund-reason-input'));
+  final missingReason = find.text('Enter a reason to continue.');
+  final submitCancellation = find.widgetWithText(
+    FilledButton,
+    'Cancel Booking',
+  );
+
+  testWidgets(
+    'cancellation requires both a nonblank Other reason and policy consent',
+    (tester) async {
+      await openCancellation(tester);
+      bool canSubmit() =>
+          tester.widget<FilledButton>(submitCancellation).onPressed != null;
+
+      expect(reasonInput, findsNothing);
+      await tapInCancellation(tester, find.text('Other'));
+      expect(find.text('Required'), findsOneWidget);
+      expect(find.text('Reason for cancellation *'), findsOneWidget);
+      expect(missingReason, findsOneWidget);
+      expect(reasonInput, findsOneWidget);
+
+      await tester.enterText(reasonInput, 'Out of town');
+      await tester.pump();
+      expect(missingReason, findsNothing);
+      expect(canSubmit(), isFalse);
+      await tapInCancellation(tester, find.byType(Checkbox));
+      expect(canSubmit(), isTrue);
+      for (final blank in ['', '   ']) {
+        await tester.enterText(reasonInput, blank);
+        await tester.pump();
+        expect(missingReason, findsOneWidget);
+        expect(canSubmit(), isFalse);
+      }
+      expect(api.writes, isEmpty);
+
+      await tester.enterText(reasonInput, '  Out of town  ');
+      await tester.pump();
+      expect(missingReason, findsNothing);
+      expect(canSubmit(), isTrue);
+      await tapInCancellation(tester, submitCancellation);
+      await tester.pumpAndSettle();
+      expect(api.writes.single.body, {
+        'orderNo': 'HX42',
+        'refundReason': 'OTHER',
+        'refundReasonRemark': 'Out of town',
+      });
+    },
+  );
+
+  testWidgets('cancellation omits the hidden Other remark after switching', (
+    tester,
+  ) async {
+    await openCancellation(tester);
+    await tapInCancellation(tester, find.text('Other'));
+    await tester.enterText(reasonInput, 'Private details');
+    await tapInCancellation(tester, find.text('Change of plans'));
+    expect(reasonInput, findsNothing);
+    expect(find.text('Required'), findsNothing);
+    expect(missingReason, findsNothing);
+    await tapInCancellation(tester, find.byType(Checkbox));
+    await tapInCancellation(tester, submitCancellation);
+    await tester.pumpAndSettle();
+    expect(api.writes.single.body, {
+      'orderNo': 'HX42',
+      'refundReason': 'PLANS_CHANGED',
+    });
+  });
+
   testWidgets(
     'cancellation aligns refund amounts and keeps both actions reachable',
     (tester) async {
-      api.read = (path, _) async => switch (path) {
-        '/client/order/refund-check' => {'canRefund': true},
-        '/client/order/refund-amount' => {
-          'handlingFee': 5,
-          'refundAmount': 100,
-        },
-        '/client/order/refund-reasons' => [
-          {'code': 'OTHER', 'name': 'Other reason', 'remarkRequired': true},
-        ],
-        '/client/order/detail' => _raw({'supplierServiceStatus': 0}),
-        _ => throw StateError('Unexpected read $path'),
-      };
-      await pump(tester, const Scaffold(), width: 320, scale: 1.4);
-      unawaited(Get.toNamed(AppRoutes.bookingDetail, arguments: _order()));
-      await tester.pumpAndSettle();
-      final manage = find.text('orders.manage'.tr);
-      await tester.scrollUntilVisible(
-        manage,
-        250,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(manage);
-      // The order action shows a busy spinner until the dialog closes.
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.tap(find.text('orders.cancelBooking'.tr));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
+      await openCancellation(tester, width: 320, scale: 1.4);
+      await tapInCancellation(tester, find.text('Other'));
+      expect(reasonInput.hitTestable(), findsOneWidget);
+      expect(missingReason.hitTestable(), findsOneWidget);
       final dialog = find.byType(Dialog);
       Finder inDialog(String text) =>
           find.descendant(of: dialog, matching: find.text(text));

@@ -440,14 +440,12 @@ class _CartPageState extends State<CartPage> {
       final reviewedTotal =
           voucher?.total ??
           reviewed.fold<num>(0, (total, item) => total + item.amount);
-      if (chargedTotal == null && (voucher != null || _allFree(reviewed))) {
+      if (chargedTotal == null || aedFils(chargedTotal) == null) {
         unawaited(cart.load());
         showToast('summary.quoteFailed'.tr);
         return;
       }
-      if (!launch.paid &&
-          chargedTotal != null &&
-          (chargedTotal - reviewedTotal).abs() >= .005) {
+      if (!launch.paid && aedFils(chargedTotal) != aedFils(reviewedTotal)) {
         unawaited(cart.load());
         final accepted = await showDialog<bool>(
           context: context,

@@ -18,6 +18,18 @@ import 'package:hourx_app/features/locale/locale_controller.dart';
 
 const _preferEmail = 'WHATSAPP_UNREACHABLE_PREFER_EMAIL';
 
+void _expectKeyboard(WidgetTester tester, TextInputType type) {
+  // iOS reads the keyboard type when attaching a client. An updateConfig
+  // alone can leave the previous keyboard on screen.
+  final clients = tester.testTextInput.log.where(
+    (call) => call.method == 'TextInput.setClient',
+  );
+  expect(clients, isNotEmpty);
+  final config = clients.last.arguments[1] as Map<String, dynamic>;
+  expect(config['inputType'], type.toJson());
+  expect(tester.testTextInput.isVisible, isTrue);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
@@ -191,6 +203,59 @@ void main() {
     },
   );
 
+  for (final reset in [false, true]) {
+    testWidgets(
+      '${reset ? 'reset' : 'login'} switches the native keyboard with the channel',
+      (tester) async {
+        Get.put(
+          LocaleController(MemoryStore({LocaleController.storageKey: 'en'})),
+        );
+        if (!reset) Get.put(LoginController());
+        await tester.pumpWidget(
+          GetMaterialApp(
+            translations: AppTranslations(),
+            locale: const Locale('en'),
+            home: reset
+                ? const ResetPasswordPage(initialAccount: '+971501234567')
+                : const LoginPage(),
+          ),
+        );
+        final account = find.byType(TextField).first;
+
+        Future<void> switchTo(String tab, TextInputType type) async {
+          tester.testTextInput.log.clear();
+          await tester.tap(find.text(tab.tr));
+          await tester.pumpAndSettle();
+          expect(tester.widget<TextField>(account).focusNode!.hasFocus, isTrue);
+          _expectKeyboard(tester, type);
+        }
+
+        // Switch once before the phone field has ever been focused, then
+        // switch back and forth while the keyboard is open.
+        await switchTo('auth.emailOtpTab', TextInputType.emailAddress);
+        tester.testTextInput.enterText('alex@example.com');
+        await tester.pumpAndSettle();
+        await switchTo('auth.whatsAppOtpTab', TextInputType.phone);
+        tester.testTextInput.enterText('0501234567');
+        await tester.pumpAndSettle();
+        await switchTo('auth.emailOtpTab', TextInputType.emailAddress);
+        expect(
+          tester.widget<TextField>(account).controller!.text,
+          'alex@example.com',
+        );
+        await switchTo('auth.whatsAppOtpTab', TextInputType.phone);
+        expect(
+          tester.widget<TextField>(account).controller!.text,
+          '0501234567',
+        );
+      },
+      variant: TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }),
+    );
+  }
+
   testWidgets(
     'login starts with WhatsApp and offers email completion after fallback',
     (tester) async {
@@ -236,6 +301,7 @@ void main() {
       expect(controller.codeController.text, isEmpty);
       expect(controller.error.value, isNull);
       expect(controller.accountFocus.hasFocus, isTrue);
+      _expectKeyboard(tester, TextInputType.emailAddress);
       final emailInput = find.byType(TextField).first;
       await tester.enterText(emailInput, 'Customer@');
       await tester.pump();
@@ -301,6 +367,7 @@ void main() {
           await tester.ensureVisible(find.text('auth.usePassword'.tr));
           await tester.tap(find.text('auth.usePassword'.tr));
           await tester.pumpAndSettle();
+          _expectKeyboard(tester, TextInputType.emailAddress);
         }
         final accountInput = find.byType(TextField).first;
         await tester.enterText(accountInput, 'person@out');

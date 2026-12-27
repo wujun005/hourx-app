@@ -1,4 +1,16 @@
+import 'package:hourx_app/features/commerce/checkout_request.dart';
 import 'package:hourx_app/features/commerce/voucher_quote.dart';
+
+/// Strict decimal-to-fils conversion. Do not silently round a malformed quote.
+int? aedFils(Object? value) {
+  final n = value is num ? value : num.tryParse('$value');
+  if (n == null || n < 0 || !n.isFinite) return null;
+  final minor = n * 100;
+  if (!minor.isFinite || (minor - minor.round()).abs() > 0.000001) return null;
+  return minor.round();
+}
+
+const minimumChargeFils = 200;
 
 class CheckoutSelection {
   const CheckoutSelection({required this.label, required this.value});
@@ -76,6 +88,8 @@ class PaymentLaunch {
     this.orderId,
     this.orderIds = const [],
     this.amount,
+    this.addonPaymentId,
+    this.request,
     this.setup = false,
     this.paid = false,
   });
@@ -86,6 +100,8 @@ class PaymentLaunch {
   final String? orderId;
   final List<String> orderIds;
   final num? amount;
+  final String? addonPaymentId;
+  final CheckoutRequest? request;
   final bool setup;
   final bool paid;
 

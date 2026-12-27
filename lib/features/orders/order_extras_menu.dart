@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:hourx_app/app/theme/app_theme.dart';
 import 'package:hourx_app/core/widgets/hourx_widgets.dart';
 import 'package:hourx_app/features/catalog/live_catalog.dart';
+import 'package:hourx_app/features/commerce/checkout.dart';
 import 'package:hourx_app/features/orders/order_addons.dart';
 import 'package:hourx_app/features/orders/order_repository.dart';
 
@@ -441,7 +442,10 @@ class _OrderExtrasReviewState extends State<OrderExtrasReview> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'extras.paymentNote'.tr,
+                  (lines.isNotEmpty && subtotal + tax < minimumChargeFils
+                          ? 'extras.minAmount'
+                          : 'extras.paymentNote')
+                      .tr,
                   style: AppText.body.copyWith(fontSize: 11),
                 ),
               ],
@@ -455,7 +459,7 @@ class _OrderExtrasReviewState extends State<OrderExtrasReview> {
                 width: double.infinity,
                 child: ElevatedButton(
                   key: const ValueKey('extras-confirm-pay'),
-                  onPressed: lines.isEmpty || subtotal + tax < 1
+                  onPressed: lines.isEmpty || subtotal + tax < minimumChargeFils
                       ? null
                       : widget.onConfirm,
                   style: ElevatedButton.styleFrom(

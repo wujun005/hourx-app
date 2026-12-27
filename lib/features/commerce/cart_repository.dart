@@ -8,6 +8,7 @@ import 'package:hourx_app/features/locale/locale_controller.dart';
 import 'package:hourx_app/features/catalog/catalog_data.dart';
 import 'package:hourx_app/features/catalog/live_catalog.dart';
 import 'package:hourx_app/features/commerce/checkout.dart';
+import 'package:hourx_app/features/commerce/payment_issue.dart';
 import 'package:hourx_app/features/commerce/voucher_quote.dart';
 import 'package:hourx_app/features/orders/order_repository.dart';
 
@@ -646,7 +647,9 @@ class CartRepository extends GetxController {
         final amount = BookingAmounts.fromMap({'total': map['totalAmount']})
             .total;
         final payment = map['payment'] ?? map;
-        if (amount == null || payment is! Map) {
+        if (amount == null ||
+            aedFils(map['totalAmount']) == null ||
+            payment is! Map) {
           throw ApiException('pay.missing'.tr);
         }
         final providerAmount = BookingAmounts.fromMap({
@@ -659,7 +662,7 @@ class CartRepository extends GetxController {
             ) ||
             (payment['amount'] != null &&
                 (providerAmount == null ||
-                    (providerAmount - amount).abs() > 0.005)) ||
+                    aedFils(payment['amount']) != aedFils(amount))) ||
             (payment['orderId'] != null &&
                 (providerOrderId == null ||
                     !orderIds.contains(providerOrderId)))) {
@@ -680,6 +683,9 @@ class CartRepository extends GetxController {
             amount: 0,
           );
         }
+        if ((aedFils(amount) ?? 0) < minimumChargeFils) {
+          throw ApiException('pay.minimum'.tr);
+        }
         if (allFree ||
             payment['paid'] == true ||
             _text(payment['paymentMethod'])?.toUpperCase() == 'ZERO_PRICE') {
@@ -691,6 +697,12 @@ class CartRepository extends GetxController {
           orderIds: confirmedIds,
           amount: amount,
         );
+      } catch (_) {
+        if (revision == auth.revision &&
+            identical(session, auth.session.value)) {
+          PaymentIssue.create.report();
+        }
+        rethrow;
       } finally {
         if (revision == auth.revision &&
             identical(session, auth.session.value)) {
@@ -778,7 +790,9 @@ PaymentLaunch _payment(
           .trim() ??
       '';
   final customer = source['customerSessionClientSecret']?.toString().trim();
-  if (secret.isEmpty && approval.isEmpty) {
+  final intent = _text(source['paymentIntentId']);
+  if ((secret.isEmpty && approval.isEmpty) ||
+      (intent != null && !secret.startsWith('${intent}_secret_'))) {
     throw ApiException('pay.missing'.tr);
   }
   return PaymentLaunch(

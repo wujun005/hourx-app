@@ -17,10 +17,28 @@ String? stripeIntentId(PaymentLaunch launch) {
 enum PaymentPhase { ready, authentication, pending, canceled, succeeded }
 
 class PaymentStatus {
-  const PaymentStatus(this.id, this.phase, {this.paymentMethodId});
+  const PaymentStatus(
+    this.id,
+    this.phase, {
+    this.paymentMethodId,
+    this.amountMinor,
+    this.currency,
+  });
   final String id;
   final PaymentPhase phase;
   final String? paymentMethodId;
+  final num? amountMinor;
+  final String? currency;
+
+  bool matches(PaymentLaunch launch) {
+    if (id != stripeIntentId(launch)) return false;
+    if (launch.setup) return true;
+    final expected = aedFils(launch.amount);
+    return expected != null &&
+        expected >= minimumChargeFils &&
+        amountMinor == expected &&
+        currency?.toUpperCase() == 'AED';
+  }
 }
 
 abstract interface class NativePayment {
@@ -84,7 +102,12 @@ class StripeNativePayment implements NativePayment {
     final intent = await Stripe.instance.retrievePaymentIntent(
       launch.clientSecret,
     );
-    return PaymentStatus(intent.id, _phase(intent.status.name));
+    return PaymentStatus(
+      intent.id,
+      _phase(intent.status.name),
+      amountMinor: intent.amount,
+      currency: intent.currency,
+    );
   }
 
   PaymentPhase _phase(String status) =>

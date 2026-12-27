@@ -1452,7 +1452,12 @@ void main() {
             .onPressed,
         isNull,
       );
-      native.reading = const PaymentStatus('pi_test', PaymentPhase.succeeded);
+      native.reading = const PaymentStatus(
+        'pi_test',
+        PaymentPhase.succeeded,
+        amountMinor: 10500,
+        currency: 'aed',
+      );
       await tester.tap(find.text('Check status'));
       await tester.pumpAndSettle();
       expect(find.text('Payment successful'), findsOneWidget);
@@ -1478,7 +1483,12 @@ void main() {
 }
 
 class _FakeNativePayment implements NativePayment {
-  PaymentStatus reading = const PaymentStatus('pi_test', PaymentPhase.ready);
+  PaymentStatus reading = const PaymentStatus(
+    'pi_test',
+    PaymentPhase.ready,
+    amountMinor: 10500,
+    currency: 'aed',
+  );
   int attempts = 0;
 
   @override
@@ -1546,8 +1556,14 @@ class _CheckoutApi extends ApiClient {
     required Session session,
     required int revision,
   }) async {
-    expect(session.token, 'fixture');
-    if (path.startsWith('/client/cart/')) return post(path, body);
+    expect(session, same(Get.find<AuthController>().session.value));
+    expect(revision, Get.find<AuthController>().revision);
+    if (path == '/client/payment/issue') return null;
+    if (path.startsWith('/client/cart/') ||
+        path == '/client/payment/create' ||
+        path == '/client/order/placePackage') {
+      return post(path, body);
+    }
     posts.add((path: path, body: body));
     if (path == '/client/payment/tabby/session') {
       return {'status': 'rejected'};

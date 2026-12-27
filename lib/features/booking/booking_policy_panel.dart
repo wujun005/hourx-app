@@ -177,11 +177,13 @@ class BookingPolicyConsent extends StatelessWidget {
     super.key,
     required this.agreed,
     required this.onAgreed,
+    this.compact = false,
     this.packageVisit = false,
     this.includesPackage = false,
   });
 
   final bool agreed;
+  final bool compact;
   final ValueChanged<bool> onAgreed;
   final bool packageVisit;
   final bool includesPackage;
@@ -206,7 +208,7 @@ class BookingPolicyConsent extends StatelessWidget {
             ),
             fillColor: WidgetStateProperty.resolveWith(
               (states) => states.contains(WidgetState.selected)
-                  ? const Color(0xFF111111)
+                  ? (compact ? border : const Color(0xFF111111))
                   : Colors.white,
             ),
             checkColor: const WidgetStatePropertyAll(Colors.white),
@@ -216,9 +218,12 @@ class BookingPolicyConsent extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             CheckboxListTile(
-              contentPadding: const EdgeInsetsDirectional.fromSTEB(8, 4, 12, 0),
+              contentPadding: compact
+                  ? const EdgeInsetsDirectional.fromSTEB(4, 0, 10, 0)
+                  : const EdgeInsetsDirectional.fromSTEB(8, 4, 12, 0),
+              minTileHeight: compact ? 44 : null,
               minLeadingWidth: 40,
-              horizontalTitleGap: 8,
+              horizontalTitleGap: compact ? 4 : 8,
               controlAffinity: ListTileControlAffinity.leading,
               visualDensity: VisualDensity.standard,
               value: agreed,
@@ -230,7 +235,7 @@ class BookingPolicyConsent extends StatelessWidget {
                     ? copy.mixedAgree
                     : copy.agreeLead,
                 style: AppText.label.copyWith(
-                  fontSize: 15,
+                  fontSize: compact ? 14 : 15,
                   height: 1.3,
                   fontWeight: FontWeight.w800,
                   color: const Color(0xFF1A1A1A),
@@ -239,22 +244,26 @@ class BookingPolicyConsent extends StatelessWidget {
             ),
             if (!packageVisit)
               Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: 56,
+                padding: EdgeInsetsDirectional.only(
+                  start: compact ? 48 : 56,
                   end: 12,
-                  bottom: 10,
+                  bottom: compact ? 4 : 10,
                 ),
                 child: TextButton(
                   onPressed: openBookingPolicy,
                   style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    alignment: AlignmentDirectional.centerStart,
+                    padding: compact
+                        ? const EdgeInsets.only(top: 3)
+                        : EdgeInsets.zero,
+                    alignment: compact
+                        ? AlignmentDirectional.topStart
+                        : AlignmentDirectional.centerStart,
                     minimumSize: const Size(44, 44),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     foregroundColor: const Color(0xFF30302E),
                     textStyle: AppText.body.copyWith(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
+                      fontSize: compact ? 13 : 14,
+                      fontWeight: compact ? FontWeight.w600 : FontWeight.w800,
                       decoration: TextDecoration.underline,
                     ),
                   ),

@@ -324,7 +324,7 @@ class ApiClient {
     try {
       final response = await run();
       options = response.requestOptions;
-      final value = _unwrap(response.data);
+      final value = _unwrap(response.data, options.path);
       return keepEnvelope ? response.data : value;
     } on ApiException catch (error) {
       if (error.statusCode == 401) await _expireSession(options);
@@ -349,10 +349,22 @@ class ApiClient {
     }
   }
 
-  dynamic _unwrap(dynamic payload) {
+  dynamic _unwrap(dynamic payload, String path) {
     if (payload is! Map) return payload;
     final success = payload['success'];
     final code = int.tryParse('${payload['code'] ?? ''}');
+    if (code != null &&
+        code >= 500 &&
+        code < 600 &&
+        (_nonTabbyPaymentPaths.contains(path) ||
+            path.startsWith('/client/order/') ||
+            const {502, 503, 504}.contains(code))) {
+      throw ApiException(
+        _unavailable(path),
+        statusCode: code,
+        code: _errorCode(payload),
+      );
+    }
     if (success is bool && !success) {
       throw ApiException(
         _responseMessage(payload),
@@ -391,19 +403,27 @@ class ApiClient {
     }
   }
 
-  String _dioMessage(DioException error) {
-    final data = error.response?.data;
-    return _responseMessage(data is Map ? data : const {}, error.message);
+  String _unavailable(String path) {
+    if (path.startsWith('/client/order/place') ||
+        path == '/client/order/saveContactAddress') {
+      return 'pay.bookingUncertain'.tr;
+    }
+    if (_nonTabbyPaymentPaths.contains(path)) return 'pay.verifyFailed'.tr;
+    return 'common.connectionError'.tr;
   }
 
-  String _responseMessage(Map<dynamic, dynamic> data, [String? fallback]) {
+  String _dioMessage(DioException error) {
+    final data = error.response?.data;
+    final status = error.response?.statusCode;
+    if (status == null || status >= 500 || data is! Map) {
+      return _unavailable(error.requestOptions.path);
+    }
+    return _responseMessage(data);
+  }
+
+  String _responseMessage(Map<dynamic, dynamic> data) {
     final messages = [_text(data['message']), _text(data['msg'])].nonNulls;
-    if (messages.isEmpty) {
-      final raw = _text(fallback);
-      if (raw != null && (_languageCode != 'en' || !_han.hasMatch(raw))) {
-        return raw;
-      }
-    } else {
+    if (messages.isNotEmpty) {
       for (final message in messages) {
         if (_languageCode != 'en' || !_han.hasMatch(message)) {
           if (!AppConfig.tabbyEnabled &&

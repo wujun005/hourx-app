@@ -11,7 +11,6 @@ import 'package:hourx_app/features/account/account_banner.dart';
 import 'package:hourx_app/features/address/address_book.dart';
 import 'package:hourx_app/features/auth/auth_service.dart';
 import 'package:hourx_app/features/booking/booking_availability.dart';
-import 'package:hourx_app/features/booking/booking_policy_panel.dart';
 import 'package:hourx_app/features/booking/booking_store.dart';
 import 'package:hourx_app/features/booking/confirmation_rules.dart';
 import 'package:hourx_app/features/catalog/live_catalog.dart';
@@ -23,6 +22,7 @@ import 'package:hourx_app/features/home/home_page.dart';
 import 'package:hourx_app/features/locale/locale_controller.dart';
 import 'package:hourx_app/features/orders/booking_detail_page.dart'
     show OrderDetailTarget;
+import 'package:hourx_app/features/orders/order_cancellation_dialog.dart';
 import 'package:hourx_app/features/orders/order_repository.dart';
 import 'package:hourx_app/features/orders/order_extras_cta.dart';
 import 'package:hourx_app/features/orders/order_review_dialog.dart';
@@ -2234,96 +2234,12 @@ Future<void> _refund(BuildContext context, RemoteOrder order) async {
     return;
   }
   if (!context.mounted || reasons.isEmpty || !current()) return;
-  var selected = reasons.first;
-  var agreed = false;
-  var remark = '';
-  final ok = await showDialog<bool>(
+  final choice = await showDialog<CancellationChoice>(
     context: context,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setState) => Dialog(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('orders.cancelTitle'.tr, style: AppText.title),
-              const SizedBox(height: 16),
-              if (quote.refund) ...[
-                _RefundAmountRow(
-                  'orders.handlingFee'.tr,
-                  formatAed(quote.handlingFee!),
-                ),
-                _RefundAmountRow(
-                  'orders.estimatedRefund'.tr,
-                  formatAed(quote.amount!),
-                ),
-                const SizedBox(height: 12),
-              ],
-              for (final reason in reasons)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    selected.code == reason.code
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_off,
-                  ),
-                  title: Text(reason.label),
-                  onTap: () => setState(() => selected = reason),
-                ),
-              if (selected.remarkRequired)
-                TextFormField(
-                  initialValue: remark,
-                  decoration: InputDecoration(labelText: 'orders.reason'.tr),
-                  onChanged: (value) => setState(() => remark = value),
-                ),
-              if (!quote.refund) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'orders.noRefundCancel'.tr,
-                  style: AppText.body.copyWith(fontSize: 13, height: 1.4),
-                ),
-              ],
-              const SizedBox(height: 12),
-              BookingPolicyConsent(
-                agreed: agreed,
-                onAgreed: (value) => setState(() => agreed = value),
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(
-                  'orders.keepBooking'.tr,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              const SizedBox(height: 8),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.danger,
-                  disabledBackgroundColor: AppColors.line,
-                  foregroundColor: Colors.white,
-                  disabledForegroundColor: AppColors.mist,
-                ),
-                onPressed:
-                    !agreed ||
-                        (selected.remarkRequired && remark.trim().isEmpty)
-                    ? null
-                    : () => Navigator.pop(context, true),
-                child: Text(
-                  'orders.confirmCancel'.tr,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
+    builder: (_) => OrderCancellationDialog(quote: quote, reasons: reasons),
   );
-  if (ok != true || !current()) return;
-  final note = remark.trim();
+  if (choice == null || !current()) return;
+  final (reason: selected, remark: note) = choice;
   try {
     if (quote.refund) {
       await repository.refund(
@@ -2346,19 +2262,6 @@ Future<void> _refund(BuildContext context, RemoteOrder order) async {
   } on ApiException catch (error) {
     if (current()) showToast(error.message);
   }
-}
-
-class _RefundAmountRow extends StatelessWidget {
-  const _RefundAmountRow(this.label, this.value);
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: HourxAmountRow(label: label, amount: value),
-  );
 }
 
 Future<void> showOrderReview(

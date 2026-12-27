@@ -1,12 +1,15 @@
 import 'package:get/get.dart';
 import 'package:hourx_app/core/config/app_config.dart';
 import 'package:hourx_app/core/network/api_client.dart';
+import 'package:hourx_app/core/storage/key_value_store.dart';
 import 'package:hourx_app/features/auth/auth_service.dart';
 import 'package:hourx_app/features/booking/confirmation_rules.dart'
     show bookingStartMinutes;
-import 'package:hourx_app/features/commerce/checkout.dart';
 import 'package:hourx_app/features/catalog/catalog_data.dart';
 import 'package:hourx_app/features/catalog/live_catalog.dart';
+import 'package:hourx_app/features/commerce/checkout.dart';
+import 'package:hourx_app/features/commerce/checkout_request.dart';
+import 'package:hourx_app/features/commerce/payment_issue.dart';
 import 'package:hourx_app/features/packages/package_visit_quota.dart';
 
 final _hanCharacters = RegExp(r'[\u3400-\u9FFF]');
@@ -1237,6 +1240,10 @@ class OrderPage {
 class OrderRepository {
   OrderRepository(this._client);
 
+  late final KeyValueStore _requests = Get.isRegistered<KeyValueStore>()
+      ? Get.find<KeyValueStore>()
+      : MemoryStore();
+
   final ApiClient _client;
   static const pageSize = 10;
   int activeTotal = 0;
@@ -1355,13 +1362,10 @@ class OrderRepository {
   }
 
   Future<String> place(Map<String, dynamic> payload) async {
-    final data = await _postPlacement('/client/order/place', {
+    return _postPlacement('/client/order/place', {
       ...payload,
       'orderSource': 'APP',
     });
-    final id = _orderId(data);
-    if (id == null) throw ApiException('flow.placeFailed'.tr);
-    return id;
   }
 
   Future<String> placePackage(
@@ -1369,31 +1373,61 @@ class OrderRepository {
     List<Map<String, dynamic>> selections = const [],
     String? couponCode,
   }) async {
-    final data = await _postPlacement('/client/order/placePackage', {
+    return _postPlacement('/client/order/placePackage', {
       'packageId': int.tryParse(packageId) ?? packageId,
       'bookFirstVisit': true,
       'orderSource': 'APP',
       if (selections.isNotEmpty) 'selections': selections,
       'couponCode': ?couponCode,
     });
-    final id = _orderId(data);
-    if (id == null) throw ApiException('flow.placeFailed'.tr);
-    return id;
   }
 
-  Future<dynamic> _postPlacement(String path, Map<String, dynamic> payload) {
-    if (payload['couponCode'] == null) return _client.post(path, payload);
+  Future<String> _postPlacement(
+    String path,
+    Map<String, dynamic> payload,
+  ) async {
+    final request = await CheckoutRequest.begin(_requests, path, payload);
+    final session = Get.find<AuthController>().session.value;
+    try {
+      final data = await _postCheckout(path, {
+        ...payload,
+        'checkoutRequestId': request.id,
+      });
+      final id = _orderId(data);
+      if (id == null) throw ApiException('flow.placeFailed'.tr);
+      await request.complete();
+      return id;
+    } catch (_) {
+      if (identical(session, Get.find<AuthController>().session.value)) {
+        PaymentIssue.place.report();
+      }
+      rethrow;
+    }
+  }
+
+  Future<dynamic> _postCheckout(
+    String path,
+    Map<String, dynamic> payload,
+  ) async {
     final auth = Get.find<AuthController>();
     final session = auth.session.value;
     if (session == null || !auth.isLoggedIn) {
-      throw ApiException('voucher.signIn'.tr);
+      throw ApiException('auth.sessionChanged'.tr);
     }
-    return _client.postForSession(
-      path,
-      payload,
-      session: session,
-      revision: auth.revision,
-    );
+    try {
+      return await _client.postForSession(
+        path,
+        payload,
+        session: session,
+        revision: auth.revision,
+      );
+    } catch (_) {
+      if (!path.startsWith('/client/order/place') &&
+          identical(session, auth.session.value)) {
+        PaymentIssue.create.report();
+      }
+      rethrow;
+    }
   }
 
   Future<void> saveVisit(Map<String, dynamic> payload) {
@@ -1644,7 +1678,7 @@ class OrderRepository {
     String orderId, {
     bool zeroPrice = false,
   }) async {
-    final data = await _client.post('/client/payment/create', {
+    final data = await _postCheckout('/client/payment/create', {
       'orderId': int.tryParse(orderId) ?? orderId,
       'paymentMethod': zeroPrice ? 'ZERO_PRICE' : 'stripe',
     });
@@ -1659,6 +1693,7 @@ class OrderRepository {
         if (!PaymentLaunch.isPaidZero(source) ||
             (source['orderId'] != null && '${source['orderId']}' != orderId) ||
             (source['currency'] != null && source['currency'] != 'AED')) {
+          PaymentIssue.mismatch.report();
           throw ApiException('pay.missing'.tr);
         }
         return PaymentLaunch(
@@ -1693,23 +1728,25 @@ class OrderRepository {
         )) {
       throw ApiException('extras.selectOne'.tr);
     }
-    final data = await _client.post('/client/order/addon/payment', {
+    const path = '/client/order/addon/payment';
+    final keys = quantities.keys.toList()..sort();
+    final body = <String, dynamic>{
       'orderId': int.tryParse(orderId) ?? orderId,
       'paymentMethod': 'stripe',
-      'attachItems': quantities.entries
-          .map(
-            (entry) => {
-              'attachValueId': int.tryParse(entry.key) ?? entry.key,
-              'quantity': entry.value,
-            },
-          )
-          .toList(),
+      'attachItems': [
+        for (final key in keys)
+          {
+            'attachValueId': int.tryParse(key) ?? key,
+            'quantity': quantities[key],
+          },
+      ],
+    };
+    final request = await CheckoutRequest.begin(_requests, path, body);
+    final data = await _postCheckout(path, {
+      ...body,
+      'checkoutRequestId': request.id,
     });
-    final launch = _payment(data, orderId);
-    // The base order is already paid: its status cannot verify an extras
-    // payment. Require the existing Stripe intent verification flow.
-    if (launch.clientSecret.isEmpty) throw ApiException('extras.payFailed'.tr);
-    return launch;
+    return _payment(data, orderId, request: request);
   }
 
   Future<Map<String, dynamic>?> refundAmount(String orderNo) async {
@@ -1723,7 +1760,11 @@ class OrderRepository {
   }
 }
 
-PaymentLaunch _payment(dynamic data, String orderId) {
+PaymentLaunch _payment(
+  dynamic data,
+  String orderId, {
+  CheckoutRequest? request,
+}) {
   final map = data is Map ? data.cast<String, dynamic>() : <String, dynamic>{};
   final nested = map['payment'];
   final source = nested is Map ? nested.cast<String, dynamic>() : map;
@@ -1734,11 +1775,33 @@ PaymentLaunch _payment(dynamic data, String orderId) {
           .trim() ??
       '';
   final customer = source['customerSessionClientSecret']?.toString().trim();
-  if (secret.isEmpty && approval.isEmpty) {
+  final addonId = _text(source['addonPaymentId']);
+  final recovered = request != null && source['paid'] == true;
+  final intent = _text(source['paymentIntentId']);
+  final amount = aedFils(source['amount']);
+  final currency = source['currency'];
+  if ((source['orderId'] != null && '${source['orderId']}' != orderId) ||
+      (currency != null && currency.toString().toUpperCase() != 'AED') ||
+      (request != null &&
+          ((int.tryParse(addonId ?? '') ?? 0) < 1 ||
+              (secret.isEmpty && !recovered))) ||
+      (request == null && addonId != null) ||
+      (!recovered && secret.isEmpty && approval.isEmpty) ||
+      (intent != null &&
+          !recovered &&
+          !secret.startsWith('${intent}_secret_')) ||
+      (source['amount'] != null && amount == null)) {
+    PaymentIssue.mismatch.report();
     throw ApiException('pay.missing'.tr);
   }
+  if (amount != null && amount < minimumChargeFils) {
+    throw ApiException('pay.minimum'.tr);
+  }
   return PaymentLaunch(
-    clientSecret: secret,
+    clientSecret: recovered ? '' : secret,
+    addonPaymentId: addonId,
+    request: request,
+    paid: recovered,
     customerSession: customer == null || customer.isEmpty ? null : customer,
     approvalUrl: approval.isEmpty ? null : approval,
     orderId: orderId,

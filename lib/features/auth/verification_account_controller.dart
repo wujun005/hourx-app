@@ -98,6 +98,9 @@ abstract class VerificationAccountController extends GetxController {
     bool preserveCurrent = false,
     bool? previousEmail,
   }) {
+    // iOS keeps the old keyboard type on an active input connection.
+    // Reconnect only after the field has rebuilt with the new channel.
+    accountFocus.unfocus();
     final raw = accountController.text.trim();
     _drafts[previousEmail ?? emailAccount.value] = raw;
     _resetDestination();
@@ -108,7 +111,14 @@ abstract class VerificationAccountController extends GetxController {
       text: draft,
       selection: TextSelection.collapsed(offset: draft.length),
     );
-    accountFocus.requestFocus();
+    if (accountFocus.context == null) return;
+    final revision = _destinationRevision;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (isClosed || revision != _destinationRevision) return;
+      final context = accountFocus.context;
+      if (context == null || !context.mounted) return;
+      accountFocus.requestFocus();
+    });
   }
 
   void _recommendEmail(String message) {

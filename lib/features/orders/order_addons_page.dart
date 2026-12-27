@@ -9,11 +9,12 @@ import 'package:hourx_app/core/network/api_client.dart';
 import 'package:hourx_app/core/widgets/hourx_widgets.dart';
 import 'package:hourx_app/features/auth/auth_service.dart';
 import 'package:hourx_app/features/catalog/live_catalog.dart';
+import 'package:hourx_app/features/commerce/checkout.dart';
 import 'package:hourx_app/features/commerce/payment_receipt.dart';
 import 'package:hourx_app/features/notifications/push_navigation.dart';
 import 'package:hourx_app/features/orders/order_addons.dart';
-import 'package:hourx_app/features/orders/order_repository.dart';
 import 'package:hourx_app/features/orders/order_extras_menu.dart';
+import 'package:hourx_app/features/orders/order_repository.dart';
 
 class OrderAddonsPage extends StatefulWidget {
   const OrderAddonsPage({super.key, this.order});
@@ -142,7 +143,10 @@ class _OrderAddonsPageState extends State<OrderAddonsPage> {
     if (_paying || _paid || !_current) return;
     final reviewed = _lines;
     final total = reviewed.fold<int>(0, (sum, line) => sum + line.totalCents);
-    if (total < 1) return;
+    if (total < minimumChargeFils) {
+      setState(() => _error = 'pay.minimum'.tr);
+      return;
+    }
     final selected = {
       for (final line in reviewed) line.option.id: line.quantity,
     };
@@ -191,14 +195,13 @@ class _OrderAddonsPageState extends State<OrderAddonsPage> {
       );
       if (!_current) return;
       final payable = launch.amount;
-      if (payable == null || (payable * 100).round() != total) {
+      if (payable == null || aedFils(payable) != total) {
         throw ApiException('summary.quoteFailed'.tr);
       }
       final paid = await Get.toNamed(AppRoutes.pay, arguments: launch);
       if (!mounted || !_current) return;
       if (paid == true) {
-        // A verified charge can precede the order update. This receipt shows
-        // only what was paid for. The parent refreshes the order on return.
+        // Only the matching paid add-on may confirm this receipt.
         _unregisterReceipt = registerBookingReceipt(
           context,
           order,
