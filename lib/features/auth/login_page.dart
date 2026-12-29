@@ -10,6 +10,8 @@ import 'package:hourx_app/features/auth/auth_phone.dart';
 import 'package:hourx_app/features/auth/auth_phone_picker.dart';
 import 'package:hourx_app/features/auth/auth_service.dart';
 import 'package:hourx_app/features/auth/email_domain_suggestions.dart';
+import 'package:hourx_app/features/auth/referral.dart';
+import 'package:hourx_app/features/auth/referral_field.dart';
 import 'package:hourx_app/features/auth/reset_password_page.dart';
 import 'package:hourx_app/features/auth/verification_account_controller.dart';
 import 'package:hourx_app/features/locale/locale_controller.dart';
@@ -128,8 +130,9 @@ class LoginController extends VerificationAccountController {
       error.value = 'auth.needCode'.tr;
       return;
     }
-    submitting.value = true;
     error.value = null;
+    if (!ReferralDraft.current.validate()) return;
+    submitting.value = true;
     final auth = Get.find<AuthController>();
     final authRevision = auth.revision;
     final revision = destinationRevision;
@@ -326,7 +329,10 @@ class LoginPage extends GetView<LoginController> {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          if (codeMode && !phoneUnavailable)
+            ReferralField(busy: controller.submitting.value)
+          else
+            const SizedBox(height: 20),
           AuthVerificationNotice(
             controller.status.value,
             onUseEmail:

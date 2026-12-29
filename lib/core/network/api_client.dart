@@ -5,9 +5,24 @@ import 'package:get/get.dart' hide FormData, Response;
 import 'package:hourx_app/core/config/app_config.dart';
 import 'package:hourx_app/core/network/catalog_read_cache.dart';
 import 'package:hourx_app/features/auth/auth_service.dart';
+import 'package:hourx_app/features/auth/referral.dart';
 import 'package:hourx_app/features/locale/locale_controller.dart';
 
 const _sessionSnapshotKey = 'hourx.boundSessionSnapshot';
+// Only these two calls can create a new customer. Sending a verification
+// code, signing in with a password and checking out never assign a channel.
+const _registrationPaths = {
+  '/api/client/auth/loginByVerifyCode',
+  '/api/client/auth/registerByEmailPhone',
+};
+const _trialPaths = {
+  '/client/coupon/verify',
+  '/client/order/coupon',
+  '/client/order/place',
+  '/client/order/placePackage',
+  '/client/cart/checkout',
+  '/client/payment/create',
+};
 const _nonTabbyPaymentPaths = {
   '/client/payment/create',
   '/client/payment/setup-intent',
@@ -143,6 +158,11 @@ class ApiClient {
               options.extra['hourx.authToken'] = session.token;
             }
           }
+          if (options.method == 'POST' &&
+              _trialPaths.contains(options.path) &&
+              Get.isRegistered<ReferralDraft>()) {
+            options.headers['X-Device-Id'] = ReferralDraft.current.deviceId;
+          }
           options.headers['language'] = _languageCode;
           handler.next(options);
         },
@@ -209,7 +229,23 @@ class ApiClient {
   }
 
   Future<dynamic> post(String path, Map<String, dynamic> body) {
-    return _send(() => _dio.post(path, data: body));
+    // Snapshot before Dio runs asynchronous interceptors. A later edit or
+    // app link must not change the channel on a registration already sent.
+    Options? options;
+    if (_registrationPaths.contains(path) &&
+        Get.isRegistered<ReferralDraft>() &&
+        !(Get.isRegistered<AuthController>() &&
+            Get.find<AuthController>().isLoggedIn)) {
+      final draft = ReferralDraft.current;
+      options = Options(
+        headers: {
+          'X-Referral-Code': ?draft.code,
+          'X-Referral-Click-Id': ?draft.clickId,
+          'X-Device-Id': draft.deviceId,
+        },
+      );
+    }
+    return _send(() => _dio.post(path, data: body, options: options));
   }
 
   Future<dynamic> postEnvelope(String path, Map<String, dynamic> body) {

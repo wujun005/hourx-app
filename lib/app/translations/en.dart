@@ -546,6 +546,13 @@ const Map<String, String> en = {
   'auth.codeSent': 'Code sent.',
   'auth.codeFailed': 'The code could not be sent.',
   'auth.needCode': 'Enter the verification code.',
+  'auth.referralLabel': 'Referral Code (Optional)',
+  'auth.referralHint': 'Code or HourX link',
+  'auth.referralNote':
+      'This tells us who referred you when you create an account. It doesn’t apply a discount.',
+  'auth.clearReferral': 'Clear and close referral code',
+  'auth.invalidReferral':
+      'Enter a referral code or an HourX referral link, or clear this field to continue.',
   'auth.codeUnavailable':
       'Verification-code sign-in is not available yet. Use your password.',
   'auth.forgot': 'Forgot Password?',

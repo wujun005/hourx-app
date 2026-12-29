@@ -11,6 +11,8 @@ import 'package:hourx_app/features/auth/auth_phone.dart';
 import 'package:hourx_app/features/auth/auth_phone_picker.dart';
 import 'package:hourx_app/features/auth/auth_service.dart';
 import 'package:hourx_app/features/auth/email_domain_suggestions.dart';
+import 'package:hourx_app/features/auth/referral.dart';
+import 'package:hourx_app/features/auth/referral_field.dart';
 import 'package:hourx_app/features/auth/verification_channel.dart';
 import 'package:hourx_app/features/locale/locale_controller.dart';
 import 'package:phone_numbers_parser/phone_numbers_parser.dart';
@@ -173,8 +175,9 @@ class RegisterController extends GetxController {
       error.value = 'reg.needPassword'.tr;
       return;
     }
-    submitting.value = true;
     error.value = null;
+    if (!ReferralDraft.current.validate()) return;
+    submitting.value = true;
     final auth = Get.find<AuthController>();
     final authRevision = auth.revision;
     try {
@@ -343,7 +346,7 @@ class RegisterPage extends GetView<RegisterController> {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          ReferralField(busy: controller.submitting.value),
           AuthVerificationNotice(
             controller.status.value,
             detail:

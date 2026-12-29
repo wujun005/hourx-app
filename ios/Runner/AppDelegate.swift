@@ -11,6 +11,28 @@ import UserNotifications
   private let places = GooglePlacesBridge()
   private var mapsConfigured = false
   private var awaitingOptedInAPNSToken = false
+  private var referralChannel: FlutterMethodChannel?
+  private var pendingReferral: String?
+  private var referralReady = false
+
+  func receiveReferral(_ url: URL) -> Bool {
+    guard url.absoluteString.utf8.count <= 4096,
+      let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+      parts.scheme?.lowercased() == "hourxhome", parts.percentEncodedHost?.lowercased() == "referral",
+      parts.user == nil, parts.password == nil, parts.port == nil, parts.fragment == nil,
+      parts.percentEncodedPath.isEmpty || parts.percentEncodedPath == "/",
+      let refs = parts.queryItems?.filter({ $0.name == "ref" }),
+      refs.count == 1, let code = refs.first?.value, !code.isEmpty
+    else { return false }
+
+    if referralReady, let channel = referralChannel {
+      channel.invokeMethod("onLink", arguments: url.absoluteString)
+    } else {
+      pendingReferral = url.absoluteString
+    }
+    return true
+  }
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -39,6 +61,20 @@ import UserNotifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HourXReferral") {
+      referralReady = false
+      referralChannel = FlutterMethodChannel(name: "hourx/referral", binaryMessenger: registrar.messenger())
+      referralChannel?.setMethodCallHandler { [weak self] call, result in
+        guard call.method == "takeInitialLink" else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        self?.referralReady = true
+        let link = self?.pendingReferral
+        self?.pendingReferral = nil
+        result(link)
+      }
+    }
     if let pushRegistrar = engineBridge.pluginRegistry.registrar(forPlugin: "HourXPushNotifications") {
       FlutterMethodChannel(name: "hourx/push_notifications", binaryMessenger: pushRegistrar.messenger())
         .setMethodCallHandler { call, result in

@@ -537,6 +537,13 @@ const Map<String, String> ar = {
   'auth.codeSent': 'تم إرسال الرمز.',
   'auth.codeFailed': 'تعذّر إرسال الرمز.',
   'auth.needCode': 'أدخل رمز التحقق.',
+  'auth.referralLabel': 'رمز الإحالة (اختياري)',
+  'auth.referralHint': 'رمز الإحالة أو رابط HourX',
+  'auth.referralNote':
+      'نستخدم الرمز لمعرفة من أحالك عند إنشاء حساب جديد. لا يمنحك الرمز خصمًا.',
+  'auth.clearReferral': 'مسح رمز الإحالة وإغلاق الحقل',
+  'auth.invalidReferral':
+      'أدخل رمز إحالة صحيحًا أو رابط إحالة من HourX، أو امسح الحقل للمتابعة.',
   'auth.codeUnavailable':
       'تسجيل الدخول برمز التحقق غير متاح حاليًا. استخدم كلمة المرور.',
   'auth.forgot': 'نسيت كلمة المرور؟',

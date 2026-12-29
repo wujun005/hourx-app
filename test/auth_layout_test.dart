@@ -13,6 +13,8 @@ import 'package:hourx_app/core/storage/key_value_store.dart';
 import 'package:hourx_app/features/auth/auth_layout.dart';
 import 'package:hourx_app/features/auth/auth_phone_picker.dart';
 import 'package:hourx_app/features/auth/login_page.dart';
+import 'package:hourx_app/features/auth/referral.dart';
+import 'package:hourx_app/features/auth/referral_field.dart';
 import 'package:hourx_app/features/auth/register_page.dart';
 import 'package:hourx_app/features/locale/locale_controller.dart';
 
@@ -45,6 +47,90 @@ void main() {
 
   tearDown(Get.reset);
 
+  final referral = find.descendant(
+    of: find.byType(ReferralField),
+    matching: find.byType(TextField),
+  );
+
+  testWidgets(
+    'a referral stays visible across OTP modes but not password login',
+    (tester) async {
+      await _pumpAuth(tester, 'login', 'en', const Size(390, 844));
+      final login = Get.find<LoginController>();
+      final draft = ReferralDraft.current;
+      expect(referral, findsNothing);
+      await tester.tap(find.text('auth.referralLabel'.tr));
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isTrue);
+      await tester.enterText(referral, 'Event-20');
+      login.useEmail();
+      await tester.pumpAndSettle();
+      expect(draft.code, 'EVENT-20');
+      expect(referral, findsOneWidget);
+      login.usePassword();
+      await tester.pumpAndSettle();
+      expect(find.byType(ReferralField), findsNothing);
+      login.usePhone();
+      await tester.pumpAndSettle();
+      expect(referral, findsOneWidget);
+      expect(draft.code, 'EVENT-20');
+      await tester.tap(find.byTooltip('auth.clearReferral'.tr));
+      await tester.pumpAndSettle();
+      expect(referral, findsNothing);
+      expect(draft.input.text, isEmpty);
+      expect(draft.validate(), isTrue);
+    },
+  );
+
+  testWidgets(
+    'a referral link arriving during OTP entry does not steal focus',
+    (tester) async {
+      await _pumpAuth(tester, 'login', 'en', const Size(390, 844));
+      await tester.enterText(find.byType(TextField).last, '123456');
+      final focus = FocusManager.instance.primaryFocus;
+      ReferralDraft.current.input.text = 'DUBAI';
+      await tester.pumpAndSettle();
+      expect(referral, findsOneWidget);
+      expect(FocusManager.instance.primaryFocus, focus);
+      expect(Get.find<LoginController>().codeController.text, '123456');
+    },
+  );
+
+  for (final page in ['login', 'register']) {
+    testWidgets('$page validates referrals before creating an account', (
+      tester,
+    ) async {
+      ReferralDraft.current.input.text = 'DUBAI';
+      await _pumpAuth(tester, page, 'zh', const Size(390, 844));
+      expect(referral, findsOneWidget);
+      expect(find.text('auth.referralNote'.tr), findsOneWidget);
+      await tester.enterText(referral, 'invalid value');
+      if (page == 'login') {
+        final login = Get.find<LoginController>();
+        login.accountController.text = '0501234567';
+        login.codeController.text = '123456';
+        await login.submitCode();
+        expect(login.submitting.value, isFalse);
+      } else {
+        final register = Get.find<RegisterController>();
+        register.emailController.text = 'hello@example.com';
+        register.phoneController.text = '0501234567';
+        register.passwordController.text = 'abc123';
+        register.codeController.text = '123456';
+        await register.submit();
+        expect(register.submitting.value, isFalse);
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('auth.invalidReferral'.tr), findsOneWidget);
+      await tester.enterText(referral, 'https://www.hourxhome.com/?ref=staff7');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text('auth.invalidReferral'.tr), findsNothing);
+      expect(ReferralDraft.current.input.text, 'STAFF7');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets(
     'country picker searches translated names and separates shared codes',
     (tester) async {
@@ -75,6 +161,28 @@ void main() {
   );
 
   for (final locale in ['en', 'zh', 'ar']) {
+    testWidgets('expanded referral fits a narrow $locale screen and keyboard', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _pumpAuth(tester, 'register', locale, const Size(320, 568));
+      final add = find.text('auth.referralLabel'.tr);
+      await tester.ensureVisible(add);
+      await tester.tap(add);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(referral);
+      await tester.pumpAndSettle();
+      expect(referral.hitTestable(), findsOneWidget);
+      expect(
+        find.byTooltip('auth.clearReferral'.tr).hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.getBottomRight(referral).dy, lessThanOrEqualTo(328));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets(
       'phone picker aligns selected and unselected codes in $locale',
       (tester) async {

@@ -16,6 +16,14 @@
 				<string>hourxhome-payment</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.hourxhome.customer.referral</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>hourxhome</string>
+			</array>
+		</dict>
 	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>

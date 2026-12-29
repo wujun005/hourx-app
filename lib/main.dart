@@ -11,6 +11,7 @@ import 'package:hourx_app/core/storage/key_value_store.dart';
 import 'package:hourx_app/features/catalog/catalog_data.dart';
 import 'package:hourx_app/features/catalog/live_catalog.dart';
 import 'package:hourx_app/features/auth/auth_service.dart';
+import 'package:hourx_app/features/auth/referral.dart';
 import 'package:hourx_app/features/locale/locale_controller.dart';
 import 'package:hourx_app/features/notifications/customer_push.dart';
 import 'package:hourx_app/features/notifications/push_navigation.dart';
@@ -39,6 +40,11 @@ Future<void> main() async {
       ? await GetStorageStore.open(container: 'hourx-tabby-sandbox')
       : await GetStorageStore.open();
   registerDependencies(storage);
+  unawaited(
+    ReferralDraft.current.listenForLinks(
+      signedIn: () => Get.find<AuthController>().isLoggedIn,
+    ),
+  );
   Get.put(PopupPromotions(Get.find<ApiClient>(), storage), permanent: true);
   await Get.delete<CatalogRepository>(force: true);
   final catalog = RemoteCatalogRepository(Get.find<ApiClient>());

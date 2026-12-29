@@ -3,6 +3,7 @@ import 'package:hourx_app/core/network/api_client.dart';
 import 'package:hourx_app/core/storage/key_value_store.dart';
 import 'package:hourx_app/features/address/address_book.dart';
 import 'package:hourx_app/features/auth/auth_service.dart';
+import 'package:hourx_app/features/auth/referral.dart';
 import 'package:hourx_app/features/account/account_deletion.dart';
 import 'package:hourx_app/features/booking/booking_store.dart';
 import 'package:hourx_app/features/commerce/cart_repository.dart';
@@ -15,6 +16,7 @@ import 'package:hourx_app/features/orders/order_repository.dart';
 void registerDependencies(KeyValueStore store) {
   Get.put<KeyValueStore>(store, permanent: true);
   Get.put(LocaleController(store), permanent: true);
+  Get.put(ReferralDraft(store), permanent: true);
   Get.put(AuthController(store), permanent: true);
   Get.put(ApiClient(), permanent: true);
   Get.put(FestivalIntroRuntime(), permanent: true);

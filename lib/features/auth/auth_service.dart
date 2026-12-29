@@ -6,6 +6,7 @@ import 'package:hourx_app/app/routes/app_routes.dart';
 import 'package:hourx_app/core/network/api_client.dart';
 import 'package:hourx_app/core/format/input_digits.dart';
 import 'package:hourx_app/core/storage/key_value_store.dart';
+import 'package:hourx_app/features/auth/referral.dart';
 import 'package:hourx_app/features/auth/verification_channel.dart';
 
 class Session {
@@ -332,6 +333,7 @@ class AuthController extends GetxController {
     final stamp = ++_revision;
     await _persistSession(jsonEncode(next.toJson()));
     if (stamp != _revision || isClosed) throw ApiException('auth.failed'.tr);
+    if (Get.isRegistered<ReferralDraft>()) ReferralDraft.current.clear();
     session.value = next;
     _scheduleExpiry(next);
   }
@@ -339,6 +341,7 @@ class AuthController extends GetxController {
   Future<void> logout() async {
     _expiryTimer?.cancel();
     _revision++;
+    if (Get.isRegistered<ReferralDraft>()) ReferralDraft.current.clear();
     session.value = null;
     await _persistSession(null);
   }
